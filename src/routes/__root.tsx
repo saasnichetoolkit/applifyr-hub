@@ -94,14 +94,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:description",
         content:
-          "A curated directory of indie web apps, hand-checked before they reach the grid.",
+          "A curated directory of indie web apps, reviewed before they reach the grid.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "APPLIFYR — Discover apps worth using." },
       {
         name: "twitter:description",
-        content: "A curated directory of indie web apps, hand-checked before they reach the grid.",
+        content: "A curated directory of indie web apps, reviewed before they reach the grid.",
       },
     ],
     links: [

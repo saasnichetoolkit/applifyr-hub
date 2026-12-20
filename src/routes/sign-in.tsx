@@ -82,7 +82,7 @@ function SignIn() {
         Sign in to APPLIFYR
       </h1>
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-        Sign-in is only for the review queue — browsing the directory never needs an account.
+        Sign in to submit an app and track its review status. Browsing the directory never needs an account.
       </p>
 
       <div className="mt-10 rounded-xl border border-border/70 bg-card/60 p-6">
@@ -119,8 +119,8 @@ function SignIn() {
         {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
 
         <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
-          Emails on the allowlist get reviewer access automatically. Everyone else lands back on the
-          directory.
+          Emails on the allowlist get reviewer access automatically. Everyone else lands on
+          My apps to track their submissions.
         </p>
       </div>
     </div>

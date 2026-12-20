@@ -86,7 +86,7 @@ function Admin() {
     (app) =>
       (category === "all" || app.category === category) &&
       (!q ||
-        [app.title, app.tagline, app.description, app.website_url, app.slug, categoryLabel(app.category)]
+        [app.title, app.tagline, app.description, app.review_reason, app.website_url, app.slug, categoryLabel(app.category)]
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(q))),
   );
@@ -226,6 +226,7 @@ function AppDialog({ app }: { app: DirectoryApp }) {
     title: app.title,
     tagline: app.tagline ?? "",
     description: app.description ?? "",
+    review_reason: app.review_reason ?? "",
     website_url: app.website_url ?? "",
     category: app.category ?? "other",
     rating: String(app.rating ?? ""),
@@ -239,6 +240,7 @@ function AppDialog({ app }: { app: DirectoryApp }) {
       mutate({ data: { id: app.id, ...patch } as never }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["apps"] });
+      queryClient.invalidateQueries({ queryKey: ["my-apps"] });
       toast.success("Saved.");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -360,6 +362,14 @@ function AppDialog({ app }: { app: DirectoryApp }) {
             />
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor={`reason-${app.id}`}>Review reason</Label>
+            <Textarea id={`reason-${app.id}`} rows={3} maxLength={2000} value={edit.review_reason}
+              onChange={(event) => patch("review_reason", event.target.value)}
+              placeholder="Explain why this app was approved or rejected." />
+            <p className="text-xs text-muted-foreground">Visible to the submitter, not on the public listing.</p>
+          </div>
+
           <label className="flex items-center gap-3 text-sm text-foreground">
             <input
               type="checkbox"
@@ -381,6 +391,7 @@ function AppDialog({ app }: { app: DirectoryApp }) {
                 title: edit.title,
                 tagline: edit.tagline,
                 description: edit.description,
+                review_reason: edit.review_reason,
                 website_url: edit.website_url,
                 category: edit.category,
                 rating: edit.rating === "" ? undefined : Number(edit.rating),
@@ -395,7 +406,7 @@ function AppDialog({ app }: { app: DirectoryApp }) {
           <Button
             className="rounded-md"
             disabled={save.isPending}
-            onClick={() => save.mutate({ status: "approved", is_featured: false })}
+            onClick={() => save.mutate({ status: "approved", is_featured: false, review_reason: edit.review_reason })}
           >
             <Check className="size-4" />
             Approve
@@ -404,7 +415,7 @@ function AppDialog({ app }: { app: DirectoryApp }) {
             variant="secondary"
             className="rounded-md"
             disabled={save.isPending}
-            onClick={() => save.mutate({ status: "featured", is_featured: true })}
+            onClick={() => save.mutate({ status: "featured", is_featured: true, review_reason: edit.review_reason })}
           >
             <Star className="size-4" />
             Feature
@@ -413,7 +424,7 @@ function AppDialog({ app }: { app: DirectoryApp }) {
             variant="destructive"
             className="rounded-md"
             disabled={save.isPending}
-            onClick={() => save.mutate({ status: "rejected", is_featured: false })}
+            onClick={() => save.mutate({ status: "rejected", is_featured: false, review_reason: edit.review_reason })}
           >
             <X className="size-4" />
             Reject

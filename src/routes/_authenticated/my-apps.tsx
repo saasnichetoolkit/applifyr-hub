@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/my-apps")({
 });
 
 const STATUS_COPY: Record<string, { label: string; note: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  pending: { label: "In review", note: "Waiting for an editor.", variant: "secondary" },
+  pending: { label: "In review", note: "Automatic review is awaiting completion.", variant: "secondary" },
   approved: { label: "Live", note: "Listed in the directory.", variant: "default" },
   featured: { label: "Featured", note: "Live and featured.", variant: "default" },
   rejected: { label: "Not accepted", note: "This one wasn't a fit.", variant: "destructive" },
@@ -73,6 +73,12 @@ function MyApps() {
                   {categoryLabel(app.category ?? "other")} · submitted {new Date(app.created_at).toLocaleDateString()}
                 </p>
               </div>
+              {app.review_reason ? (
+                <div className="order-last w-full border-t border-border pt-3">
+                  <p className="label-mono text-muted-foreground">Review reason</p>
+                  <p className="mt-1 text-sm leading-relaxed text-foreground/90">{app.review_reason}</p>
+                </div>
+              ) : null}
               <div className="flex flex-col items-end gap-2">
                 <Badge variant={s.variant}>{s.label}</Badge>
                 {live ? (

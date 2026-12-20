@@ -18,7 +18,7 @@ const PILLARS = [
   {
     title: "Amplify",
     icon: Radar,
-    copy: "Ratings and verified badges come from the editorial pass, so the front page stays worth reading.",
+    copy: "Ratings and verified badges come from the review, so the front page stays worth reading.",
   },
   {
     title: "Distribute",
@@ -95,7 +95,7 @@ function Index() {
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
             APPLIFYR is a curated directory of indie web apps. No launch-day noise, no pay-to-rank —
-            just tools people keep opening, checked by a human before they reach the grid.
+            just tools people keep opening, reviewed automatically before they reach the grid.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -203,8 +203,8 @@ function Index() {
             to be noticed?
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Send it in. Every submission lands in a review queue and gets read before it appears —
-            no auto-publish, no listings that exist only to sell you a badge.
+            Send it in. Every submission gets an automatic review before it appears —
+            no unchecked publishing, no listings that exist only to sell you a badge.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Button asChild size="lg" className="rounded-md">
@@ -215,7 +215,7 @@ function Index() {
             </Button>
             <span className="inline-flex items-center gap-1.5 font-mono text-xs tracking-wider text-muted-foreground uppercase">
               <BadgeCheck className="size-3.5 text-accent" />
-              Reviewed by a human
+              Reviewed automatically
             </span>
           </div>
         </div>

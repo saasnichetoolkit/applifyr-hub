@@ -9,5 +9,5 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Submissions are AI-reviewed inline in submitApp (src/lib/auto-review.server.ts); no Edge Functions, since this TanStack app keeps backend logic in server functions.
-- Automatic AI review (src/lib/auto-review.server.ts) is paused; submitApp leaves rows pending for manual admin review — re-enable by calling autoReviewApp after insert.
+- Both public and signed-in submissions run the shared inline Gemini reviewer through the AI Gateway SDK; no Edge Functions, because server functions own app logic.
+- Review reasons are fetched only by authenticated owner/admin reads; public listing reads omit them to avoid exposing review notes.

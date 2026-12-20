@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Link } from "@tanstack/react-router";
+import type { SubmissionInput } from "@/lib/submission";
 import { submitApp, submitMyApp } from "@/lib/apps.functions";
 import { useAuth } from "@/lib/auth-context";
 import { AutofillPanel } from "@/components/autofill-panel";
@@ -28,12 +30,12 @@ export const Route = createFileRoute("/submit")({
       {
         name: "description",
         content:
-          "Send your indie web app to APPLIFYR. Every submission is read by a human before it appears in the directory.",
+          "Send your indie web app to APPLIFYR. Every submission is reviewed automatically before it appears in the directory.",
       },
       { property: "og:title", content: "Submit an app — APPLIFYR" },
       {
         property: "og:description",
-        content: "Send your indie web app to APPLIFYR for a human review.",
+        content: "Send your indie web app to APPLIFYR for an automatic review.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -46,7 +48,9 @@ function Submit() {
   const sendPublic = useServerFn(submitApp);
   const sendMine = useServerFn(submitMyApp);
   const { session } = useAuth();
-  const send = session ? sendMine : sendPublic;
+  const submission = useMutation({
+    mutationFn: (options: { data: SubmissionInput }) => session ? sendMine(options) : sendPublic(options),
+  });
   const empty = { title: "", website_url: "", tagline: "", description: "", icon_url: "" };
   const [fields, setFields] = useState(empty);
   const [screenshots, setScreenshots] = useState<string[]>([]);
@@ -55,6 +59,8 @@ function Submit() {
     setFields((f) => ({ ...f, [k]: e.target.value }));
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
+  const [result, setResult] = useState<{ slug: string; status: string } | null>(null);
+  const queryClient = useQueryClient();
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,9 +80,12 @@ function Submit() {
 
     setPending(true);
     try {
-      await send({ data: payload });
+      const review = await submission.mutateAsync({ data: payload });
+      setResult(review);
+      await queryClient.invalidateQueries({ queryKey: ["my-apps"] });
+      await queryClient.invalidateQueries({ queryKey: ["apps"] });
       setDone(true);
-      toast.success("Submitted — it's in the review queue.");
+      toast.success("Submission saved — review complete or awaiting completion.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not submit that right now.");
     } finally {
@@ -87,17 +96,17 @@ function Submit() {
   if (done) {
     return (
       <div className="mx-auto w-full max-w-2xl px-5 py-24 text-center">
-        <p className="label-mono text-accent">In review</p>
+        <p className="label-mono text-accent">{result?.status === "approved" ? "Approved" : result?.status === "rejected" ? "Not accepted" : "In review"}</p>
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-foreground">
-          Thanks — it's in the queue
+          {result?.status === "approved" ? "Your app is live" : result?.status === "rejected" ? "Your app was not accepted" : "Thanks — your app is saved"}
         </h1>
         <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-          A person reads every submission before it reaches the grid. If it's a fit, it appears in
-          the directory and shows up under its category.
+          {result?.status === "approved" ? "The automatic review approved your app. It now has a public listing in the directory." : result?.status === "rejected" ? "The automatic review did not accept this app. Signed-in submitters can see the review reason under My apps." : "Automatic review is temporarily unavailable. Your app is saved and awaiting review."}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
+          {result?.status === "approved" ? <Button asChild><Link to="/app/$slug" params={{ slug: result.slug }}>View public listing</Link></Button> : null}
           <Button asChild className="rounded-md">
-            {session ? <Link to="/my-apps">Track its status</Link> : <a href="/explore">Browse the directory</a>}
+            {session ? <Link to="/my-apps">Track its status</Link> : <Link to="/explore">Browse the directory</Link>}
           </Button>
           <Button
             variant="outline"
@@ -123,7 +132,7 @@ function Submit() {
         Tell us what you built
       </h1>
       <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-        Paste your link and let auto-fill draft the details, then check them. No account needed, but sign in to track its status under My apps. Submissions stay hidden until an editor approves them.
+        Paste your link and let auto-fill draft the details, then check them. No account needed, but sign in to track its status under My apps. AI checks your website and automatically approves or rejects the listing. Only approved apps appear publicly.
       </p>
 
       <form onSubmit={onSubmit} className="mt-10 space-y-6">
@@ -212,7 +221,7 @@ function Submit() {
         <ScreenshotsField value={screenshots} onChange={setScreenshots} />
 
         <Button type="submit" size="lg" disabled={pending} className="w-full rounded-md">
-          {pending ? "Sending…" : "Submit for review"}
+          {pending ? "Reviewing your app…" : "Submit for review"}
         </Button>
       </form>
     </div>

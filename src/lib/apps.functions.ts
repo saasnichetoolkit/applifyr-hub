@@ -2,11 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { withReviewFields } from "@/lib/app-database";
 import { CATEGORY_SLUGS } from "@/lib/categories";
 import { MAX_SCREENSHOTS, slugify, submissionRow } from "@/lib/submission";
 
 export const APP_FIELDS =
   "id, title, slug, tagline, description, website_url, rating, category, is_featured, is_verified, status, created_at, icon_url, screenshot_urls";
+
+const REVIEW_FIELDS = `${APP_FIELDS}, review_reason`;
 
 export type DirectoryApp = {
   id: string;
@@ -23,6 +26,7 @@ export type DirectoryApp = {
   created_at: string;
   icon_url: string | null;
   screenshot_urls: string[];
+  review_reason?: string | null;
 };
 
 async function adminClient(context: { supabase: any; userId: string }) {
@@ -49,7 +53,7 @@ export const listApprovedApps = createServerFn({ method: "GET" }).handler(async 
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
-  return (data ?? []) as DirectoryApp[];
+  return (data ?? []) as unknown as DirectoryApp[];
 });
 
 export const getAppBySlug = createServerFn({ method: "GET" })
@@ -98,15 +102,15 @@ export const submitApp = createServerFn({ method: "POST" })
     const supabase = createPublicClient();
     const base = slugify(data.title);
 
-    // The row is never read back: it is pending and hidden until an admin approves it.
+    // Insert without returning the hidden row; the trusted reviewer reads it separately.
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const slug = attempt === 0 ? base : `${base}-${attempt + 1}`;
       const { error } = await supabase.from("apps").insert(submissionRow(data, slug));
 
       if (!error) {
-        // Automatic AI review is paused: submissions wait in Pending for manual review.
-        // To re-enable, call autoReviewApp(slug) from "@/lib/auto-review.server" here.
-        return { ok: true, slug, status: "pending" };
+        const { reviewNewSubmission } = await import("@/lib/auto-review.server");
+        const status = await reviewNewSubmission(slug);
+        return { ok: true, slug, status };
       }
       if (error.code !== "23505") throw new Error(error.message);
     }
@@ -126,7 +130,11 @@ export const submitMyApp = createServerFn({ method: "POST" })
       const { error } = await context.supabase
         .from("apps")
         .insert({ ...submissionRow(data, slug), submitted_by: context.userId } as never);
-      if (!error) return { ok: true, slug, status: "pending" };
+      if (!error) {
+        const { reviewNewSubmission } = await import("@/lib/auto-review.server");
+        const status = await reviewNewSubmission(slug);
+        return { ok: true, slug, status };
+      }
       if (error.code !== "23505") throw new Error(error.message);
     }
     throw new Error("That app name is already taken. Try a slightly different title.");
@@ -137,7 +145,7 @@ export const listMyApps = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("apps")
-      .select(APP_FIELDS)
+      .select(REVIEW_FIELDS)
       .eq("submitted_by" as never, context.userId)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
@@ -174,11 +182,11 @@ export const listAdminApps = createServerFn({ method: "POST" })
 
     const { data, error } = await context.supabase
       .from("apps")
-      .select(APP_FIELDS)
+      .select(REVIEW_FIELDS)
       .order("created_at", { ascending: false });
 
     if (error) throw new Error(error.message);
-    return (data ?? []) as DirectoryApp[];
+    return (data ?? []) as unknown as DirectoryApp[];
   });
 
 type AppUpdate = {
@@ -193,6 +201,7 @@ type AppUpdate = {
   rating?: number;
   icon_url?: string | null;
   screenshot_urls?: string[];
+  review_reason?: string;
 };
 
 const adminUpdateSchema = z.object({
@@ -205,6 +214,7 @@ const adminUpdateSchema = z.object({
   description: z.string().trim().max(4000).optional(),
   website_url: z.string().trim().url().max(500).optional(),
   category: z.string().refine((value) => CATEGORY_SLUGS.includes(value)).optional(),
+  review_reason: z.string().trim().max(2000).optional(),
   rating: z.coerce.number().min(0).max(10).optional(),
   icon_url: z.union([imageUrl, z.literal("").transform(() => null)]).nullable().optional(),
   screenshot_urls: z.array(imageUrl).max(MAX_SCREENSHOTS).optional(),
@@ -222,7 +232,7 @@ export const updateAppAsAdmin = createServerFn({ method: "POST" })
     ) as AppUpdate;
     if (Object.keys(patch).length === 0) return { ok: true };
 
-    const { error } = await context.supabase.from("apps").update(patch).eq("id", id);
+    const { error } = await withReviewFields(context.supabase).from("apps").update(patch).eq("id", id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

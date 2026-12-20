@@ -18,3 +18,10 @@
 - [ ] My apps page verified while signed in — needs a real Google sign-in
 - [ ] Admin queue verified end-to-end in a browser — blocked: needs a real Google sign-in by the allowlisted account (email sign-ups are off, so no test reviewer can be created)
 - [ ] Confirm the three seed apps' real names, links and blurbs with Michael (currently best-guess copy)
+
+## Current request
+- [x] Restore shared AI reviewer for public and signed-in submissions
+- [x] Add review reason controls and submitter explanations
+- [ ] Apply review reason column — waiting for permission to resume Lovable Cloud
+- [ ] Check public listing and signed-in submission flow — waiting for Lovable Cloud to resume
+- [ ] Verify and correct starter app details — waiting for official website addresses

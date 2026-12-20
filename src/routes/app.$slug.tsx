@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
 import { ArrowUpRight, BadgeCheck, Star } from "lucide-react";
@@ -17,32 +17,32 @@ function appBySlugQuery(slug: string) {
 }
 
 export const Route = createFileRoute("/app/$slug")({
-  head: ({ params }) => {
-    const slug = params.slug;
-    const title = slug
-      .split("-")
-      .filter(Boolean)
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join(" ");
-    return {
-      meta: [
-        { title: `${title} — APPLIFYR` },
-        {
-          name: "description",
-          content: `${title} on APPLIFYR: an indie web app in the curated directory, with rating, category and a direct link to the site.`,
-        },
-        { property: "og:title", content: `${title} — APPLIFYR` },
-        {
-          property: "og:description",
-          content: `See why ${title} is listed in the APPLIFYR directory of indie web apps.`,
-        },
-        { property: "og:type", content: "article" },
-        { name: "twitter:card", content: "summary_large_image" },
-      ],
-    };
-  },
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(appBySlugQuery(params.slug)),
+  head: ({ loaderData: app }) => ({
+    meta: [
+      { title: app ? `${app.title} — APPLIFYR` : "App listing — APPLIFYR" },
+      { name: "description", content: app?.tagline ?? "Discover indie web apps on APPLIFYR." },
+      { property: "og:title", content: app ? `${app.title} — APPLIFYR` : "App listing — APPLIFYR" },
+      { property: "og:description", content: app?.tagline ?? "Discover indie web apps on APPLIFYR." },
+      { property: "og:type", content: "article" },
+      { name: "twitter:card", content: "summary_large_image" },
+      ...(!app ? [{ name: "robots", content: "noindex" }] : []),
+      ...(app?.screenshot_urls?.[0] ? [
+        { property: "og:image", content: app.screenshot_urls[0] },
+        { name: "twitter:image", content: app.screenshot_urls[0] },
+      ] : []),
+    ],
+  }),
+  errorComponent: ({ reset }) => {
+    const router = useRouter();
+    return <div className="mx-auto max-w-3xl px-5 py-24 text-center">
+      <h1 className="font-display text-3xl font-bold">This listing couldn’t load</h1>
+      <p className="mt-4 text-muted-foreground">Please try again when the service is available.</p>
+      <Button className="mt-6" onClick={() => { void router.invalidate(); reset(); }}>Try again</Button>
+    </div>;
+  },
+  notFoundComponent: () => <div className="mx-auto max-w-3xl px-5 py-24 text-center">This app isn't listed. <Link to="/explore">Browse the directory</Link></div>,
   component: AppDetail,
 });
 
@@ -61,7 +61,7 @@ function AppDetail() {
           It may still be in review, or it never cleared it.
         </p>
         <Button asChild className="mt-8 rounded-md">
-          <a href="/explore">Back to the directory</a>
+          <Link to="/explore">Back to the directory</Link>
         </Button>
       </div>
     );
@@ -71,12 +71,12 @@ function AppDetail() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-14">
-      <a
-        href="/explore"
+      <Link
+        to="/explore"
         className="font-mono text-xs tracking-wider text-muted-foreground uppercase transition-colors hover:text-accent"
       >
         ← Back to directory
-      </a>
+      </Link>
 
       <div className="mt-6 flex flex-wrap items-start justify-between gap-6">
         <div className="flex items-start gap-5">
@@ -136,7 +136,7 @@ function AppDetail() {
       <div className="mt-8 flex flex-wrap items-center gap-4">
         {app.website_url ? (
           <Button asChild size="lg" className="rounded-md">
-            <a href={app.website_url} target="_blank" rel="noopener">
+            <a href={app.website_url} target="_blank" rel="noopener noreferrer">
               Visit Website
               <ArrowUpRight className="size-4" />
             </a>
