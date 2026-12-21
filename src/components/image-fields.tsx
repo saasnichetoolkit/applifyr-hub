@@ -1,14 +1,20 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
 
-import { uploadAppImage } from "@/lib/media";
+import { fileToDataUrl } from "@/lib/media";
+import { uploadPromotionalImage } from "@/lib/media.functions";
+import { IMAGE_LIMIT } from "@/lib/image-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 function UploadButton({ onUploaded, label }: { onUploaded: (url: string) => void; label: string }) {
   const ref = useRef<HTMLInputElement>(null);
+  const upload = useServerFn(uploadPromotionalImage);
+  const mutation = useMutation({ mutationFn: upload });
   const [busy, setBusy] = useState(false);
   return (
     <>
@@ -23,7 +29,8 @@ function UploadButton({ onUploaded, label }: { onUploaded: (url: string) => void
           if (!file) return;
           setBusy(true);
           try {
-            onUploaded(await uploadAppImage(file));
+            if (file.size > IMAGE_LIMIT) throw new Error("Images must be under 5 MB.");
+            onUploaded(await mutation.mutateAsync({ data: { dataUrl: await fileToDataUrl(file) } }));
           } catch (error) {
             toast.error(error instanceof Error ? error.message : "Upload failed.");
           } finally {

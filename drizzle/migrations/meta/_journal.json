@@ -15,6 +15,13 @@
       "when": 1797829390707,
       "tag": "0001_add_app_review_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797829513077,
+      "tag": "0002_restrict_promotional_image_storage_access",
+      "breakpoints": true
     }
   ]
 }
