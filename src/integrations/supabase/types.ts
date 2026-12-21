@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           email: string
         }
+        ComputedFields: never
         Insert: {
           email: string
         }
@@ -41,10 +42,12 @@ export type Database = {
           source: string | null
           source_id: string | null
           status: string
+          submitted_by: string | null
           tagline: string | null
           title: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -59,6 +62,7 @@ export type Database = {
           source?: string | null
           source_id?: string | null
           status?: string
+          submitted_by?: string | null
           tagline?: string | null
           title: string
           website_url?: string | null
@@ -77,6 +81,7 @@ export type Database = {
           source?: string | null
           source_id?: string | null
           status?: string
+          submitted_by?: string | null
           tagline?: string | null
           title?: string
           website_url?: string | null
@@ -89,6 +94,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: string
@@ -106,7 +112,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      claim_admin_access: { Args: never; Returns: boolean }
+      claim_admin_access: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
     }
     Enums: {
