@@ -37,6 +37,7 @@ export type Database = {
           is_featured: boolean
           is_verified: boolean
           rating: number | null
+          review_reason: string | null
           screenshot_urls: string[]
           slug: string
           source: string | null
@@ -57,6 +58,7 @@ export type Database = {
           is_featured?: boolean
           is_verified?: boolean
           rating?: number | null
+          review_reason?: string | null
           screenshot_urls?: string[]
           slug: string
           source?: string | null
@@ -76,6 +78,7 @@ export type Database = {
           is_featured?: boolean
           is_verified?: boolean
           rating?: number | null
+          review_reason?: string | null
           screenshot_urls?: string[]
           slug?: string
           source?: string | null
