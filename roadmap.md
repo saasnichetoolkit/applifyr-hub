@@ -8,6 +8,7 @@
 - [x] Browser check: temporary reviewer searched the admin queue and inspected the review reason.
 - [x] Public promotional image uploads verified; unrestricted storage reads removed; basic security scan passed.
 - [x] Temporary reviewer role and test app listing removed.
+- [x] Standalone Explore landing page with prominent search, category shortcuts, shareable filters, and a submission call to action; browser journey and 21 tests passed.
 
 ## Waiting on the user
 - [ ] Verify and correct starter listings — official website addresses requested.
